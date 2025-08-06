@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizador de Prompts</title>
+    <!-- Iconos de Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* Estilos CSS para un diseño limpio y moderno */
+        :root {
+            --primary-color: #6a11cb;
+            --secondary-color: #2575fc;
+            --background-color: #f0f2f5;
+            --card-background: #ffffff;
+            --text-color: #333;
+            --border-color: #e0e0e0;
+            --shadow-light: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+            align-items: center;
+        }
+
+        .controls input,
+        .controls select {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            flex-grow: 1;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-light);
+        }
+
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+
+        .btn-export {
+            background-color: #28a745;
+        }
+        
+        .btn-export:hover {
+            background-color: #218838;
+        }
+
+        #prompts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .prompt-card {
+            background-color: var(--card-background);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow-light);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+        
+        .prompt-card.favorite {
+            border: 2px solid #ffc107;
+            box-shadow: 0 0 10px rgba(255, 193, 7, 0.5);
+        }
+
+        .prompt-card h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+        }
+
+        .prompt-card .tags {
+            margin-bottom: 15px;
+        }
+
+        .tag {
+            background-color: var(--background-color);
+            color: var(--primary-color);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-right: 5px;
+            cursor: pointer;
+        }
+
+        .prompt-card p {
+            font-size: 0.9rem;
+            color: #555;
+            margin-bottom: 15px;
+            flex-grow: 1;
+            white-space: pre-wrap; /* Mantiene saltos de línea y espacios en blanco */
+        }
+
+        .prompt-card small {
+            color: #888;
+            font-size: 0.75rem;
+            display: block;
+            margin-top: 10px;
+        }
+
+        .prompt-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 5px;
+            margin-top: 10px;
+        }
+        
+        .prompt-actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #666;
+            transition: color 0.2s ease;
+        }
+        
+        .prompt-actions button:hover {
+            color: var(--secondary-color);
+        }
+
+        .prompt-actions button.favorite-btn.favorited {
+            color: #ffc107;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: visibility 0s, opacity 0.3s;
+            z-index: 1000;
+        }
+        
+        .modal-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background-color: var(--card-background);
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            max-height: 90vh; /* Limita la altura del modal */
+            overflow-y: auto; /* Permite desplazamiento si el contenido es largo */
+        }
+
+        .modal-content h2 {
+            margin-top: 0;
+            color: var(--primary-color);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        /* Modal de confirmación */
+        #confirm-modal .modal-content {
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .controls .btn {
+                width: 100%;
+            }
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Organizador de Prompts</h1>
+            <p>Guarda, edita y organiza tus prompts de IA fácilmente.</p>
+        </header>
+
+        <div class="controls">
+            <input type="text" id="search-input" placeholder="Buscar por palabra clave...">
+            <select id="filter-tags-select">
+                <option value="">Filtrar por etiquetas</option>
+            </select>
+            <select id="sort-select">
+                <option value="date-desc">Ordenar por fecha (Nuevo a Viejo)</option>
+                <option value="date-asc">Ordenar por fecha (Viejo a Nuevo)</option>
+                <option value="favorite">Favoritos primero</option>
+            </select>
+            <button class="btn btn-primary" id="add-prompt-btn">
+                <i class="fas fa-plus"></i> Añadir Prompt
+            </button>
+            <button class="btn btn-export" id="export-btn">
+                <i class="fas fa-file-export"></i> Exportar a JSON
+            </button>
+        </div>
+
+        <div id="prompts-container">
+            <!-- Los prompts se renderizarán aquí -->
+        </div>
+    </div>
+
+    <!-- Modal para añadir/editar prompts -->
+    <div id="prompt-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 id="modal-title">Añadir Nuevo Prompt</h2>
+            <form id="prompt-form">
+                <input type="hidden" id="prompt-id">
+                <div class="form-group">
+                    <label for="prompt-title">Título:</label>
+                    <input type="text" id="prompt-title" required>
+                </div>
+                <div class="form-group">
+                    <label for="prompt-tags">Etiquetas (separadas por comas):</label>
+                    <input type="text" id="prompt-tags">
+                </div>
+                <div class="form-group">
+                    <label for="prompt-description">Descripción (opcional):</label>
+                    <textarea id="prompt-description"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="prompt-text">Texto del Prompt:</label>
+                    <textarea id="prompt-text" required></textarea>
+                </div>
+                <div class="modal-buttons">
+                    <button type="button" class="btn btn-secondary" id="cancel-btn">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal de confirmación para eliminar -->
+    <div id="confirm-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>Confirmar Eliminación</h2>
+            <p>¿Estás seguro de que quieres eliminar este prompt?</p>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" id="confirm-cancel-btn">Cancelar</button>
+                <button class="btn btn-primary" id="confirm-delete-btn">Eliminar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para mensajes de alerta -->
+    <div id="alert-modal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 400px; text-align: center;">
+            <h2 id="alert-title"></h2>
+            <p id="alert-message"></p>
+            <div class="modal-buttons" style="justify-content: center;">
+                <button class="btn btn-primary" id="alert-ok-btn">Aceptar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Lógica de la aplicación
+        document.addEventListener('DOMContentLoaded', () => {
+            // Prompts de ejemplo para la carga inicial
+            const initialPrompts = [
+                {
+                    id: '1',
+                    title: 'Generador de Ideas de Contenido',
+                    description: 'Un prompt útil para generar ideas de artículos o publicaciones para redes sociales.',
+                    tags: ['creativo', 'marketing', 'contenido'],
+                    text: 'Actúa como un estratega de contenido. Genera 10 ideas de artículos de blog sobre el tema "{{tema}}". Asegúrate de que las ideas sean atractivas y estén optimizadas para SEO. Para cada idea, incluye un título, una breve descripción y tres palabras clave relevantes.',
+                    favorite: false,
+                    date: new Date().toISOString()
+                },
+                {
+                    id: '2',
+                    title: 'Resumidor de Textos',
+                    description: 'Ideal para resumir textos largos de manera concisa.',
+                    tags: ['productividad', 'resumen', 'texto'],
+                    text: 'Resume el siguiente texto en 5 puntos clave, utilizando un lenguaje claro y sencillo. El resumen debe capturar la esencia de la información, enfocándose en los argumentos principales y las conclusiones. Texto: "{{texto_largo}}"',
+                    favorite: true,
+                    date: new Date(Date.now() - 86400000).toISOString()
+                },
+                {
+                    id: '3',
+                    title: 'Generador de Historias Cortas',
+                    description: 'Crea historias cortas basadas en un tema y un protagonista.',
+                    tags: ['creativo', 'escritura', 'ficción'],
+                    text: 'Escribe una historia corta de 300 palabras. El protagonista es un/a {{protagonista}} que descubre un/a {{objeto_mágico}}. El tema principal de la historia es la {{moraleja}}.',
+                    favorite: false,
+                    date: new Date(Date.now() - 172800000).toISOString()
+                },
+            ];
+
+            // Selectores del DOM
+            const promptsContainer = document.getElementById('prompts-container');
+            const promptModal = document.getElementById('prompt-modal');
+            const confirmModal = document.getElementById('confirm-modal');
+            const promptForm = document.getElementById('prompt-form');
+            const modalTitle = document.getElementById('modal-title');
+            const promptIdInput = document.getElementById('prompt-id');
+            const promptTitleInput = document.getElementById('prompt-title');
+            const promptTagsInput = document.getElementById('prompt-tags');
+            const promptDescriptionInput = document.getElementById('prompt-description');
+            const promptTextInput = document.getElementById('prompt-text');
+            const addPromptBtn = document.getElementById('add-prompt-btn');
+            const cancelBtn = document.getElementById('cancel-btn');
+            const confirmCancelBtn = document.getElementById('confirm-cancel-btn');
+            const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+            const searchInput = document.getElementById('search-input');
+            const filterTagsSelect = document.getElementById('filter-tags-select');
+            const sortSelect = document.getElementById('sort-select');
+            const exportBtn = document.getElementById('export-btn');
+            const alertModal = document.getElementById('alert-modal');
+            const alertTitle = document.getElementById('alert-title');
+            const alertMessage = document.getElementById('alert-message');
+            const alertOkBtn = document.getElementById('alert-ok-btn');
+
+            let prompts = [];
+            let deleteId = null;
+
+            // --- Lógica de la aplicación ---
+
+            /**
+             * Carga los prompts desde localStorage o usa los ejemplos si no hay datos.
+             */
+            const loadPrompts = () => {
+                const storedPrompts = localStorage.getItem('prompts');
+                if (storedPrompts) {
+                    try {
+                        prompts = JSON.parse(storedPrompts);
+                    } catch (e) {
+                        console.error('Error al parsear los prompts de localStorage:', e);
+                        prompts = initialPrompts;
+                    }
+                } else {
+                    prompts = initialPrompts;
+                    savePrompts();
+                }
+                applyFiltersAndSorting();
+            };
+
+            /**
+             * Guarda la lista actual de prompts en localStorage.
+             */
+            const savePrompts = () => {
+                localStorage.setItem('prompts', JSON.stringify(prompts));
+            };
+
+            /**
+             * Renderiza los prompts en el contenedor principal.
+             * @param {Array<Object>} promptsToRender - La lista de prompts a mostrar.
+             */
+            const renderPrompts = (promptsToRender = prompts) => {
+                promptsContainer.innerHTML = '';
+                promptsToRender.forEach(prompt => {
+                    const card = document.createElement('div');
+                    card.className = `prompt-card ${prompt.favorite ? 'favorite' : ''}`;
+                    card.dataset.id = prompt.id;
+                    
+                    const formattedDate = new Date(prompt.date).toLocaleString('es-ES', {
+                        year: 'numeric', month: 'short', day: 'numeric',
+                        hour: '2-digit', minute: '2-digit'
+                    });
+
+                    card.innerHTML = `
+                        <h3>${prompt.title}</h3>
+                        <div class="tags">
+                            ${prompt.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+                        </div>
+                        <p>${prompt.description || 'Sin descripción'}</p>
+                        <small>Creado el: ${formattedDate}</small>
+                        <div class="prompt-actions">
+                            <button class="favorite-btn ${prompt.favorite ? 'favorited' : ''}" title="Marcar como favorito" data-id="${prompt.id}">
+                                <i class="${prompt.favorite ? 'fas fa-star' : 'far fa-star'}"></i>
+                            </button>
+                            <button class="copy-btn" title="Copiar prompt" data-id="${prompt.id}">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                            <button class="edit-btn" title="Editar prompt" data-id="${prompt.id}">
+                                <i class="fas fa-pencil-alt"></i>
+                            </button>
+                            <button class="delete-btn" title="Eliminar prompt" data-id="${prompt.id}">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                            <button class="export-single-btn" title="Exportar a JSON" data-id="${prompt.id}">
+                                <i class="fas fa-file-export"></i>
+                            </button>
+                        </div>
+                    `;
+                    promptsContainer.appendChild(card);
+                });
+            };
+
+            /**
+             * Popula el dropdown de etiquetas con todas las etiquetas únicas.
+             */
+            const populateTagsFilter = () => {
+                const allTags = prompts.flatMap(p => p.tags);
+                const uniqueTags = [...new Set(allTags)].sort();
+                filterTagsSelect.innerHTML = '<option value="">Filtrar por etiquetas</option>';
+                uniqueTags.forEach(tag => {
+                    const option = document.createElement('option');
+                    option.value = tag;
+                    option.textContent = tag;
+                    filterTagsSelect.appendChild(option);
+                });
+            };
+            
+            /**
+             * Muestra el modal de añadir/editar.
+             * @param {Object|null} promptData - Datos del prompt a editar o null para añadir uno nuevo.
+             */
+            const openModal = (promptData = null) => {
+                if (promptData) {
+                    modalTitle.textContent = 'Editar Prompt';
+                    promptIdInput.value = promptData.id;
+                    promptTitleInput.value = promptData.title;
+                    promptTagsInput.value = promptData.tags.join(', ');
+                    promptDescriptionInput.value = promptData.description;
+                    promptTextInput.value = promptData.text;
+                } else {
+                    modalTitle.textContent = 'Añadir Nuevo Prompt';
+                    promptForm.reset();
+                    promptIdInput.value = '';
+                }
+                promptModal.classList.add('active');
+            };
+
+            /**
+             * Oculta el modal de añadir/editar.
+             */
+            const closeModal = () => {
+                promptModal.classList.remove('active');
+            };
+            
+            /**
+             * Muestra el modal de confirmación de eliminación.
+             * @param {string} id - ID del prompt a eliminar.
+             */
+            const openConfirmModal = (id) => {
+                deleteId = id;
+                confirmModal.classList.add('active');
+            };
+
+            /**
+             * Oculta el modal de confirmación.
+             */
+            const closeConfirmModal = () => {
+                confirmModal.classList.remove('active');
+                deleteId = null;
+            };
+
+            /**
+             * Muestra un modal de alerta personalizado.
+             * @param {string} title - Título del mensaje.
+             * @param {string} message - Contenido del mensaje.
+             */
+            const showAlert = (title, message) => {
+                alertTitle.textContent = title;
+                alertMessage.textContent = message;
+                alertModal.classList.add('active');
+            };
+
+            /**
+             * Oculta el modal de alerta personalizado.
+             */
+            const hideAlert = () => {
+                alertModal.classList.remove('active');
+            };
+
+            // --- Manejadores de Eventos ---
+
+            addPromptBtn.addEventListener('click', () => openModal());
+            cancelBtn.addEventListener('click', closeModal);
+            confirmCancelBtn.addEventListener('click', closeConfirmModal);
+            alertOkBtn.addEventListener('click', hideAlert);
+
+            // Manejar el envío del formulario
+            promptForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = promptIdInput.value;
+                const title = promptTitleInput.value;
+                const tags = promptTagsInput.value.split(',').map(tag => tag.trim()).filter(tag => tag);
+                const description = promptDescriptionInput.value;
+                const text = promptTextInput.value;
+
+                if (id) {
+                    // Editar prompt existente
+                    const index = prompts.findIndex(p => p.id === id);
+                    if (index !== -1) {
+                        prompts[index] = { ...prompts[index], title, tags, description, text };
+                    }
+                } else {
+                    // Añadir nuevo prompt
+                    const newPrompt = {
+                        id: crypto.randomUUID(),
+                        title,
+                        tags,
+                        description,
+                        text,
+                        favorite: false,
+                        date: new Date().toISOString()
+                    };
+                    prompts.push(newPrompt);
+                }
+
+                savePrompts();
+                applyFiltersAndSorting();
+                closeModal();
+            });
+
+            // Manejar las acciones de los prompts (copiar, editar, eliminar, favorito, exportar individual)
+            promptsContainer.addEventListener('click', (e) => {
+                const target = e.target.closest('button');
+                if (!target) return;
+
+                const id = target.dataset.id;
+                const prompt = prompts.find(p => p.id === id);
+                if (!prompt) return;
+
+                if (target.classList.contains('copy-btn')) {
+                    const tempInput = document.createElement('textarea');
+                    tempInput.value = prompt.text;
+                    document.body.appendChild(tempInput);
+                    tempInput.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempInput);
+                    showAlert('Copiado', '¡Prompt copiado al portapapeles!');
+                } else if (target.classList.contains('edit-btn')) {
+                    openModal(prompt);
+                } else if (target.classList.contains('delete-btn')) {
+                    openConfirmModal(id);
+                } else if (target.classList.contains('favorite-btn')) {
+                    prompt.favorite = !prompt.favorite;
+                    savePrompts();
+                    applyFiltersAndSorting();
+                } else if (target.classList.contains('export-single-btn')) {
+                    exportPromptsToFile([prompt]);
+                }
+            });
+
+            // Manejar la confirmación de eliminación
+            confirmDeleteBtn.addEventListener('click', () => {
+                prompts = prompts.filter(p => p.id !== deleteId);
+                savePrompts();
+                applyFiltersAndSorting();
+                closeConfirmModal();
+            });
+
+            // Aplica filtros y ordenación a los prompts
+            const applyFiltersAndSorting = () => {
+                const query = searchInput.value.toLowerCase();
+                const selectedTag = filterTagsSelect.value;
+                const sortValue = sortSelect.value;
+                
+                let filteredAndSortedPrompts = [...prompts];
+
+                // Filtrar por etiqueta
+                if (selectedTag) {
+                    filteredAndSortedPrompts = filteredAndSortedPrompts.filter(p => p.tags.includes(selectedTag));
+                }
+
+                // Filtrar por búsqueda
+                if (query) {
+                    filteredAndSortedPrompts = filteredAndSortedPrompts.filter(p =>
+                        p.title.toLowerCase().includes(query) ||
+                        p.description.toLowerCase().includes(query) ||
+                        p.text.toLowerCase().includes(query)
+                    );
+                }
+                
+                // Ordenar
+                if (sortValue === 'date-desc') {
+                    filteredAndSortedPrompts.sort((a, b) => new Date(b.date) - new Date(a.date));
+                } else if (sortValue === 'date-asc') {
+                    filteredAndSortedPrompts.sort((a, b) => new Date(a.date) - new Date(b.date));
+                } else if (sortValue === 'favorite') {
+                    filteredAndSortedPrompts.sort((a, b) => {
+                        if (b.favorite !== a.favorite) {
+                            return b.favorite - a.favorite;
+                        }
+                        return new Date(b.date) - new Date(a.date);
+                    });
+                }
+
+                renderPrompts(filteredAndSortedPrompts);
+                populateTagsFilter();
+            };
+
+            // Eventos para filtros y ordenación
+            searchInput.addEventListener('input', applyFiltersAndSorting);
+            filterTagsSelect.addEventListener('change', applyFiltersAndSorting);
+            sortSelect.addEventListener('change', applyFiltersAndSorting);
+            
+            // Exportar todos los prompts
+            exportBtn.addEventListener('click', () => {
+                exportPromptsToFile(prompts);
+            });
+
+            /**
+             * Exporta un array de prompts a un archivo JSON.
+             * @param {Array<Object>} data - Los prompts a exportar.
+             */
+            const exportPromptsToFile = (data) => {
+                const jsonString = JSON.stringify(data, null, 2);
+                const blob = new Blob([jsonString], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'prompts.json';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            };
+
+            // Carga inicial
+            loadPrompts();
+        });
+    </script>
+</body>
+</html>
